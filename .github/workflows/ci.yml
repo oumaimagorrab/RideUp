@@ -1,0 +1,46 @@
+name: CI/CD - RideUp Docker Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-test-docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Récupérer le code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Installer Docker
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 3. Vérifier Docker version
+      - name: Check Docker version
+        run: docker --version
+
+      # 4. Construire les images avec docker-compose
+      - name: Build Docker images
+        run: docker compose build
+
+      # 5. Lancer les containers en arrière-plan
+      - name: Start containers
+        run: docker compose up -d
+
+      # 6. Attendre que le backend démarre
+      - name: Wait for backend
+        run: sleep 15
+
+      # 7. Tester le backend (API health check)
+      - name: Test backend API
+        run: |
+          curl -f http://localhost:5000 || exit 1
+          curl -f http://localhost:5000/api/test || exit 1
+
+      # 8. Stop containers
+      - name: Stop containers
+        run: docker compose down
